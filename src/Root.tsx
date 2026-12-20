@@ -6,6 +6,7 @@ import {
   staticFile,
 } from "remotion";
 import { AthithiReel } from "./AthithiReel";
+import { AthithiReelV2 } from "./v2/AthithiReelV2";
 import { HelloWorld } from "./HelloWorld";
 import { Logo } from "./HelloWorld/Logo";
 import { Title } from "./HelloWorld/Title";
@@ -32,6 +33,15 @@ const calculateAthithiMetadata: CalculateMetadataFunction<
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id="AthithiReelV2"
+        component={AthithiReelV2}
+        durationInFrames={VIDEO.defaultDurationInFrames}
+        fps={VIDEO.fps}
+        width={VIDEO.width}
+        height={VIDEO.height}
+        calculateMetadata={calculateAthithiMetadata}
+      />
       <Composition
         id="AthithiReel"
         component={AthithiReel}
