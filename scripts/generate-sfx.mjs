@@ -204,9 +204,137 @@ function makeChimeSuccess() {
   writeWav("chime-success.wav", out);
 }
 
+// ============================================================================
+// V4 Light-Mode Editorial SaaS SFX (output to public/sfx/v4/)
+// ============================================================================
+
+function makePaperSwipeV4() {
+  const dur = 0.28;
+  const len = Math.floor(SAMPLE_RATE * dur);
+  const rand = seededNoise(4041);
+  const out = new Float32Array(len);
+  let lp = 0;
+  let hp = 0;
+  let prev = 0;
+  for (let i = 0; i < len; i++) {
+    const t = i / SAMPLE_RATE;
+    const norm = t / dur;
+    const env = Math.sin(Math.PI * norm) ** 1.3;
+    const raw = rand();
+    const cutoffHz = 550 + norm * 1650;
+    const alphaLp = Math.min(0.45, (2 * Math.PI * cutoffHz) / SAMPLE_RATE);
+    lp = lp + alphaLp * (raw - lp);
+    hp = 0.92 * (hp + lp - prev);
+    prev = lp;
+    out[i] = hp * env * 0.48;
+  }
+  writeWav("v4/paper-swipe.wav", out);
+}
+
+function makeUiPopV4() {
+  const dur = 0.1;
+  const len = Math.floor(SAMPLE_RATE * dur);
+  const out = new Float32Array(len);
+  let phase = 0;
+  for (let i = 0; i < len; i++) {
+    const t = i / SAMPLE_RATE;
+    const freq = 420 + 300 * Math.exp(-t * 38);
+    phase += (2 * Math.PI * freq) / SAMPLE_RATE;
+    const env = Math.sin(Math.min(1, t / 0.008) * (Math.PI / 2)) * Math.exp(-t * 34);
+    const tone = Math.sin(phase) * 0.8 + Math.sin(phase * 2) * 0.18;
+    out[i] = tone * env * 0.42;
+  }
+  writeWav("v4/ui-pop.wav", out);
+}
+
+function makeAlertThudV4() {
+  const dur = 0.22;
+  const len = Math.floor(SAMPLE_RATE * dur);
+  const out = new Float32Array(len);
+  let phase = 0;
+  for (let i = 0; i < len; i++) {
+    const t = i / SAMPLE_RATE;
+    const freq = 58 + 92 * Math.exp(-t * 30);
+    phase += (2 * Math.PI * freq) / SAMPLE_RATE;
+    const thumpEnv = Math.sin(Math.min(1, t / 0.005) * (Math.PI / 2)) * Math.exp(-t * 17);
+    const click = Math.exp(-t * 160) * Math.sin(2 * Math.PI * 320 * t) * 0.35;
+    out[i] = (Math.sin(phase) * thumpEnv * 0.62 + click * 0.35);
+  }
+  writeWav("v4/alert-thud.wav", out);
+}
+
+function makeCounterClickV4() {
+  const dur = 0.04;
+  const len = Math.floor(SAMPLE_RATE * dur);
+  const out = new Float32Array(len);
+  for (let i = 0; i < len; i++) {
+    const t = i / SAMPLE_RATE;
+    const env = Math.sin(Math.min(1, t / 0.002) * (Math.PI / 2)) * Math.exp(-t * 115);
+    const tone =
+      Math.sin(2 * Math.PI * 1450 * t) * 0.55 +
+      Math.sin(2 * Math.PI * 2280 * t) * 0.35;
+    out[i] = tone * env * 0.45;
+  }
+  writeWav("v4/counter-click.wav", out);
+}
+
+function makeBrandSwellV4() {
+  const dur = 0.75;
+  const len = Math.floor(SAMPLE_RATE * dur);
+  const out = new Float32Array(len);
+  const freqs = [110, 165, 220, 329.63, 440, 659.25];
+  const weights = [0.34, 0.22, 0.2, 0.14, 0.12, 0.08];
+  for (let i = 0; i < len; i++) {
+    const t = i / SAMPLE_RATE;
+    const rise = Math.min(1, t / 0.16);
+    const env = Math.sin(rise * (Math.PI / 2)) * Math.exp(-Math.max(0, t - 0.16) * 3.8);
+    let sample = 0;
+    for (let k = 0; k < freqs.length; k++) {
+      sample += Math.sin(2 * Math.PI * freqs[k] * t) * weights[k];
+    }
+    const tailFade = t > 0.65 ? Math.max(0, (dur - t) / 0.1) : 1;
+    out[i] = sample * env * 0.52 * tailFade;
+  }
+  writeWav("v4/brand-swell.wav", out);
+}
+
+function makeCtaSparkleV4() {
+  const dur = 0.55;
+  const len = Math.floor(SAMPLE_RATE * dur);
+  const out = new Float32Array(len);
+  const notes = [523.25, 659.25, 783.99, 1174.66]; // C5, E5, G5, D6
+  const offsets = [0, 0.055, 0.11, 0.17];
+  for (let i = 0; i < len; i++) {
+    const t = i / SAMPLE_RATE;
+    let sum = 0;
+    for (let n = 0; n < notes.length; n++) {
+      const nt = t - offsets[n];
+      if (nt >= 0) {
+        const attack = Math.min(1, nt / 0.008);
+        const env = attack * Math.exp(-nt * 6.8);
+        sum +=
+          (Math.sin(2 * Math.PI * notes[n] * nt) * 0.7 +
+            Math.sin(2 * Math.PI * notes[n] * 2 * nt) * 0.2) *
+          env;
+      }
+    }
+    const tailFade = t > 0.45 ? Math.max(0, (dur - t) / 0.1) : 1;
+    out[i] = sum * 0.34 * tailFade;
+  }
+  writeWav("v4/cta-sparkle.wav", out);
+}
+
 makeWhoosh();
 makePop();
 makeErrorBuzz();
 makeTick();
 makeImpactBoom();
 makeChimeSuccess();
+
+fs.mkdirSync(path.join(OUT_DIR, "v4"), { recursive: true });
+makePaperSwipeV4();
+makeUiPopV4();
+makeAlertThudV4();
+makeCounterClickV4();
+makeBrandSwellV4();
+makeCtaSparkleV4();
