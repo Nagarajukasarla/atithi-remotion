@@ -6,523 +6,293 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { AlertTriangle, BedDouble, IndianRupee, Users, Wallet } from "lucide-react";
+import { BedDouble, IndianRupee, Users, Wallet } from "lucide-react";
 import {
-  COLORS,
+  CLAMP,
   FONTS,
-  SPRING_CONFIGS,
-  TIMELINE,
-  VIDEO,
-  buildExtrudedTextStyle,
-} from "../constants/timeline";
+  GLASS_CARD_STYLE,
+  SPRINGS,
+  THEME_COLORS,
+  buildExtrudedText,
+} from "../constants/theme";
+import { TIMELINE, VIDEO } from "../constants/timeline";
+import { KineticCaption } from "./KineticCaption";
 
-const WARNING_BADGES = [
-  {
-    num: "1",
-    label: "RENT",
-    icon: Wallet,
-    x: -315,
-    y: -175,
-    color: COLORS.red,
-    glow: "rgba(239, 68, 68, 0.55)",
-    delay: 60, // 2.0s
-    phase: 0,
-  },
-  {
-    num: "2",
-    label: "EMPTY BED",
-    icon: BedDouble,
-    x: 315,
-    y: -145,
-    color: COLORS.amber,
-    glow: "rgba(245, 158, 11, 0.55)",
-    delay: 96, // 3.2s
-    phase: 1.4,
-  },
-  {
-    num: "3",
-    label: "EXPENSES",
-    icon: IndianRupee,
-    x: -305,
-    y: 165,
-    color: COLORS.amber,
-    glow: "rgba(245, 158, 11, 0.55)",
-    delay: 132, // 4.4s
-    phase: 2.7,
-  },
-  {
-    num: "4",
-    label: "SALARIES",
-    icon: Users,
-    x: 305,
-    y: 185,
-    color: COLORS.red,
-    glow: "rgba(239, 68, 68, 0.55)",
-    delay: 164, // 5.47s
-    phase: 4.0,
-  },
+const RADIAL_WARNINGS = [
+  { num: "1", label: "Rent", icon: Wallet, x: -300, y: -230, color: THEME_COLORS.danger, delay: 105 },
+  { num: "2", label: "Beds", icon: BedDouble, x: 300, y: -230, color: THEME_COLORS.amber, delay: 111 },
+  { num: "3", label: "Expenses", icon: IndianRupee, x: -300, y: 230, color: THEME_COLORS.amber, delay: 117 },
+  { num: "4", label: "Staff", icon: Users, x: 300, y: 230, color: THEME_COLORS.danger, delay: 123 },
 ] as const;
 
 export const Scene1Hook: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const totalDur = TIMELINE.scene1Hook.duration + VIDEO.transitionFrames;
-  const exitProgress = interpolate(
-    frame,
-    [totalDur - VIDEO.transitionFrames - 2, totalDur],
-    [0, 1],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
-  );
+  const dur = TIMELINE.scene1Hook.duration + VIDEO.transitionFrames;
+  const exit = interpolate(frame, [dur - VIDEO.transitionFrames, dur], [0, 1], CLAMP);
 
-  const badgeSpring = spring({
-    frame,
-    fps,
-    config: SPRING_CONFIGS.snappy,
-  });
+  const badgeSpring = spring({ frame, fps, config: SPRINGS.SNAPPY });
+  const titleSpring = spring({ frame: frame - 6, fps, config: SPRINGS.SNAPPY });
+  const ledgerSpring = spring({ frame: frame - 35, fps, config: SPRINGS.BOUNCY });
 
-  const titleDrop = spring({
-    frame: frame - 8,
-    fps,
-    config: SPRING_CONFIGS.bouncy,
-  });
+  // Red X slash at f 65 + micro screen shake
+  const slashProgress = interpolate(frame, [65, 77], [0, 1], CLAMP);
+  const slashShake =
+    frame >= 65 && frame < 77 ? Math.sin((frame - 65) * 2.8) * (1 - (frame - 65) / 12) * 14 : 0;
 
-  const subtitleFade = interpolate(frame, [20, 36], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-
-  const buildingSpring = spring({
-    frame: frame - 26,
-    fps,
-    config: SPRING_CONFIGS.smooth,
-  });
-
-  const buildingFloat = Math.sin(frame * 0.08) * 7;
+  // Ledger shrinks slightly at f 105 when 4 warning pills burst radially
+  const ledgerShrink = interpolate(frame, [105, 125], [1, 0.78], CLAMP);
+  const ledgerOpacity = interpolate(frame, [35, 45], [0, 1], CLAMP);
 
   return (
     <AbsoluteFill
+      className="items-center justify-start px-12 pt-32"
       style={{
         fontFamily: FONTS.display,
-        justifyContent: "flex-start",
-        alignItems: "center",
-        paddingTop: 145,
-        paddingLeft: 56,
-        paddingRight: 56,
-        opacity: 1 - exitProgress,
-        transform: `scale(${1 - exitProgress * 0.08}) translateY(${-exitProgress * 40}px)`,
+        opacity: 1 - exit,
+        transform: `translate(${slashShake}px, ${-exit * 30}px) scale(${1 - exit * 0.06})`,
       }}
     >
       {/* Top Pill Badge */}
       <div
+        className="px-7 py-3 rounded-full mb-8"
         style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 14,
-          padding: "12px 26px",
-          borderRadius: 999,
-          backgroundColor: "rgba(18, 22, 36, 0.86)",
-          border: `1.5px solid ${COLORS.glassBorderWarm}`,
-          boxShadow: "0 12px 34px rgba(0,0,0,0.45)",
-          transform: `translateY(${(1 - badgeSpring) * -40}px) scale(${0.85 + badgeSpring * 0.15})`,
-          marginBottom: 42,
+          ...GLASS_CARD_STYLE,
+          borderColor: "rgba(245, 158, 11, 0.45)",
+          boxShadow: `0 0 28px ${THEME_COLORS.amberGlow}`,
+          transform: `translateY(${(1 - badgeSpring) * -36}px) scale(${0.82 + badgeSpring * 0.18})`,
         }}
       >
         <span
-          style={{
-            color: COLORS.white,
-            fontSize: 28,
-            fontWeight: 700,
-            letterSpacing: 0.4,
-          }}
+          className="font-black tracking-widest uppercase"
+          style={{ fontSize: 24, color: THEME_COLORS.goldLight }}
         >
-          @athithi.app
-        </span>
-        <span
-          style={{
-            width: 7,
-            height: 7,
-            borderRadius: "50%",
-            backgroundColor: COLORS.amber,
-            boxShadow: `0 0 12px ${COLORS.amber}`,
-          }}
-        />
-        <span
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 8,
-            padding: "6px 16px",
-            borderRadius: 999,
-            backgroundColor: "rgba(239, 68, 68, 0.2)",
-            border: "1px solid rgba(239, 68, 68, 0.5)",
-            color: COLORS.redSoft,
-            fontSize: 22,
-            fontWeight: 800,
-            letterSpacing: 1.5,
-          }}
-        >
-          <AlertTriangle size={20} strokeWidth={2.6} />4 PROBLEMS
+          PG &amp; HOSTEL OWNERS
         </span>
       </div>
 
-      {/* 3D Extruded Hero Headline */}
+      {/* Massive 3D-Extruded Headline */}
       <div
+        className="text-center mb-10"
         style={{
-          textAlign: "center",
-          transform: `translateY(${(1 - titleDrop) * -120}px) scale(${0.76 + titleDrop * 0.24})`,
-          marginBottom: 24,
+          transform: `translateY(${(1 - titleSpring) * -80}px) scale(${0.84 + titleSpring * 0.16})`,
         }}
       >
         <div
+          className="font-black uppercase leading-none tracking-tight"
           style={{
-            fontSize: 108,
-            fontWeight: 900,
-            lineHeight: 0.96,
-            letterSpacing: -2,
-            color: COLORS.goldLight,
-            ...buildExtrudedTextStyle(COLORS.goldDark, 7, "rgba(245, 158, 11, 0.45)"),
+            fontSize: 84,
+            color: THEME_COLORS.white,
+            ...buildExtrudedText("#1E293B", 6, "rgba(255,255,255,0.18)"),
           }}
         >
-          PG
+          STILL USING
         </div>
         <div
+          className="font-black uppercase leading-none tracking-tight mt-2"
           style={{
-            fontSize: 112,
-            fontWeight: 900,
-            lineHeight: 0.98,
-            letterSpacing: -2,
-            color: COLORS.white,
-            ...buildExtrudedTextStyle("#334155", 7, "rgba(255, 255, 255, 0.22)"),
+            fontSize: 90,
+            color: THEME_COLORS.goldLight,
+            ...buildExtrudedText(THEME_COLORS.goldDark, 7, THEME_COLORS.amberGlow),
           }}
         >
-          OWNERS!
+          REGISTERS?
         </div>
       </div>
 
-      {/* Subtitle with crisp Telugu accent */}
+      {/* Center Stage: 2.5D Stylized Physical Ledger + Animated Red X + 4 Radial Warning Pills */}
       <div
-        style={{
-          opacity: subtitleFade,
-          transform: `translateY(${(1 - subtitleFade) * 18}px)`,
-          textAlign: "center",
-          marginBottom: 68,
-        }}
+        className="relative flex items-center justify-center mt-4"
+        style={{ width: 880, height: 690 }}
       >
-        <div
-          style={{
-            fontSize: 34,
-            fontWeight: 700,
-            color: COLORS.muted,
-            letterSpacing: 0.6,
-          }}
-        >
-          Facing these daily tensions?
-        </div>
-        <div
-          style={{
-            marginTop: 10,
-            fontFamily: FONTS.telugu,
-            fontSize: 32,
-            fontWeight: 600,
-            color: COLORS.amber,
-            letterSpacing: 0.4,
-          }}
-        >
-          ప్రతి నెలా ఇదే సమస్య!
-        </div>
-      </div>
-
-      {/* Center Stage: Stylized PG Building + 4 Orbiting Warning Badges */}
-      <div
-        style={{
-          position: "relative",
-          width: 820,
-          height: 680,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        {/* Radar / Pulse rings */}
-        {[0, 1].map((ring) => {
-          const ringCycle = ((frame + ring * 30) % 60) / 60;
-          const ringScale = 0.68 + ringCycle * 0.72;
-          const ringOpacity = (1 - ringCycle) * 0.42;
-          return (
-            <div
-              key={ring}
-              style={{
-                position: "absolute",
-                width: 460,
-                height: 460,
-                borderRadius: "50%",
-                border: `2px solid ${ring === 0 ? COLORS.red : COLORS.amber}`,
-                transform: `scale(${ringScale})`,
-                opacity: ringOpacity * buildingSpring,
-              }}
-            />
-          );
-        })}
-
-        {/* Connecting lines from center to 4 badges */}
+        {/* Radial Connecting Lines */}
         <svg
-          width="820"
-          height="680"
-          viewBox="-410 -340 820 680"
-          style={{
-            position: "absolute",
-            inset: 0,
-            overflow: "visible",
-          }}
+          width="880"
+          height="690"
+          viewBox="-440 -345 880 690"
+          className="absolute inset-0 overflow-visible pointer-events-none"
         >
-          {WARNING_BADGES.map((b) => {
-            const p = spring({
-              frame: frame - b.delay,
-              fps,
-              config: SPRING_CONFIGS.snappy,
-            });
+          {RADIAL_WARNINGS.map((w) => {
+            const p = spring({ frame: frame - w.delay, fps, config: SPRINGS.SNAPPY });
+            if (frame < w.delay) return null;
             return (
               <line
-                key={b.num}
+                key={w.num}
                 x1={0}
                 y1={0}
-                x2={b.x * p}
-                y2={b.y * p}
-                stroke={b.color}
+                x2={w.x * p}
+                y2={w.y * p}
+                stroke={w.color}
                 strokeWidth={3}
                 strokeDasharray="10 10"
-                strokeDashoffset={-frame * 1.6}
-                opacity={0.55 * p}
+                strokeDashoffset={-frame * 1.8}
+                opacity={0.65 * p}
               />
             );
           })}
         </svg>
 
-        {/* PG Building Illustration */}
+        {/* 2.5D Stylized Old Physical Ledger / Notebook */}
         <div
+          className="relative"
           style={{
-            position: "relative",
-            transform: `scale(${buildingSpring}) translateY(${buildingFloat}px)`,
-            filter: "drop-shadow(0 28px 46px rgba(0, 0, 0, 0.7))",
+            opacity: ledgerOpacity,
+            transform: `perspective(1100px) rotateY(${-12 + Math.sin(frame * 0.06) * 2.5}deg) rotateX(6deg) scale(${ledgerSpring * ledgerShrink})`,
+            filter: "drop-shadow(0 36px 64px rgba(0, 0, 0, 0.72))",
           }}
         >
-          <svg width="310" height="390" viewBox="0 0 310 390" fill="none">
-            <defs>
-              <linearGradient id="pgBody" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#252C44" />
-                <stop offset="100%" stopColor="#121625" />
-              </linearGradient>
-              <linearGradient id="pgRoof" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="#F59E0B" />
-                <stop offset="100%" stopColor="#EF4444" />
-              </linearGradient>
-              <linearGradient id="pgWinOn" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#FDE68A" />
-                <stop offset="100%" stopColor="#F59E0B" />
-              </linearGradient>
-            </defs>
-
-            {/* Rooftop Signboard */}
-            <rect x="52" y="16" width="206" height="44" rx="10" fill="url(#pgRoof)" />
-            <text
-              x="155"
-              y="46"
-              textAnchor="middle"
-              fill="#0B0D14"
-              fontFamily={FONTS.display}
-              fontWeight="900"
-              fontSize="23"
-              letterSpacing="1.8"
-            >
-              PG HOSTEL
-            </text>
-            <rect x="98" y="60" width="8" height="22" fill="#64748B" />
-            <rect x="204" y="60" width="8" height="22" fill="#64748B" />
-
-            {/* Main Building Body */}
-            <rect
-              x="40"
-              y="80"
-              width="230"
-              height="292"
-              rx="20"
-              fill="url(#pgBody)"
-              stroke="rgba(255,255,255,0.22)"
-              strokeWidth="3"
-            />
-            {/* Top Trim */}
-            <rect x="30" y="76" width="250" height="14" rx="7" fill="#334155" />
-
-            {/* 3 Floors x 3 Windows */}
-            {[0, 1, 2].map((row) =>
-              [0, 1, 2].map((col) => {
-                const idx = row * 3 + col;
-                const lit =
-                  Math.sin(frame * 0.14 + idx * 1.9) > -0.2 || idx === 0 || idx === 4;
-                const wx = 70 + col * 62;
-                const wy = 114 + row * 66;
-                return (
-                  <g key={idx}>
-                    <rect
-                      x={wx}
-                      y={wy}
-                      width="46"
-                      height="44"
-                      rx="8"
-                      fill={lit ? "url(#pgWinOn)" : "#1E2538"}
-                      opacity={lit ? 0.92 : 0.7}
-                      stroke={lit ? "#FEF3C7" : "rgba(255,255,255,0.08)"}
-                      strokeWidth="1.5"
-                    />
-                    <line
-                      x1={wx + 23}
-                      y1={wy + 2}
-                      x2={wx + 23}
-                      y2={wy + 42}
-                      stroke="rgba(11,13,20,0.45)"
-                      strokeWidth="2"
-                    />
-                  </g>
-                );
-              }),
-            )}
-
-            {/* Entrance Door */}
-            <rect
-              x="118"
-              y="310"
-              width="74"
-              height="62"
-              rx="10"
-              fill="#0B0D14"
-              stroke={COLORS.amber}
-              strokeWidth="2.5"
-            />
-            <circle cx="176" cy="342" r="4" fill={COLORS.amber} />
-
-            {/* Ground Shadow Base */}
-            <rect x="18" y="368" width="274" height="12" rx="6" fill="#05070B" />
-          </svg>
-        </div>
-
-        {/* 4 Pulsing Warning Badges (paced across 2.0s–6.5s to fill the 7s hook) */}
-        {WARNING_BADGES.map((badge, idx) => {
-          const Icon = badge.icon;
-          const enter = spring({
-            frame: frame - badge.delay,
-            fps,
-            config: SPRING_CONFIGS.bouncy,
-          });
-          // Spotlight highlight while this badge is the newly introduced item
-          const nextDelay =
-            idx < WARNING_BADGES.length - 1 ? WARNING_BADGES[idx + 1].delay : 196;
-          const spotlight = interpolate(
-            frame,
-            [badge.delay, badge.delay + 8, nextDelay - 6, nextDelay + 4],
-            [0, 1, 1, 0],
-            { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
-          );
-          const pulse = 1 + Math.sin(frame * 0.16 + badge.phase) * 0.05;
-          const bob = Math.cos(frame * 0.09 + badge.phase) * 7;
-
-          return (
+          <div
+            className="relative overflow-hidden rounded-2xl"
+            style={{
+              width: 390,
+              height: 490,
+              background: "linear-gradient(155deg, #272E42 0%, #161B29 100%)",
+              border: "3px solid rgba(255,255,255,0.16)",
+            }}
+          >
+            {/* Red Spine Binding */}
             <div
-              key={badge.num}
+              className="absolute left-0 top-0 bottom-0"
               style={{
-                position: "absolute",
-                left: "50%",
-                top: "50%",
-                transform: `translate(-50%, -50%) translate(${badge.x * enter}px, ${badge.y * enter + bob}px) scale(${enter * (pulse + spotlight * 0.09)})`,
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: 8,
-                opacity: enter,
+                width: 34,
+                background: "linear-gradient(180deg, #991B1B 0%, #7F1D1D 100%)",
+                borderRight: "2px solid rgba(255,255,255,0.16)",
+              }}
+            />
+
+            {/* Notebook Cover Label */}
+            <div
+              className="mx-auto mt-10 rounded-lg px-5 py-3 text-center"
+              style={{
+                marginLeft: 66,
+                marginRight: 32,
+                backgroundColor: "#F5F1E8",
+                borderBottom: "4px solid #CBD5E1",
               }}
             >
               <div
-                style={{
-                  position: "relative",
-                  width: 112,
-                  height: 112,
-                  borderRadius: 28,
-                  backgroundColor: "rgba(17, 21, 36, 0.94)",
-                  border: `3px solid ${badge.color}`,
-                  boxShadow: `0 0 ${36 + spotlight * 32}px ${badge.glow}, 0 18px 34px rgba(0,0,0,0.65)`,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
+                className="font-black uppercase tracking-wider"
+                style={{ fontSize: 22, color: "#0B0D14" }}
               >
-                <Icon size={46} color={badge.color} strokeWidth={2.3} />
-                <div
-                  style={{
-                    position: "absolute",
-                    top: -16,
-                    right: -16,
-                    width: 46,
-                    height: 46,
-                    borderRadius: "50%",
-                    backgroundColor: badge.color,
-                    border: "4px solid #0B0D14",
-                    color: "#FFFFFF",
-                    fontSize: 25,
-                    fontWeight: 900,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    boxShadow: `0 0 ${18 + spotlight * 18}px ${badge.glow}`,
-                  }}
-                >
-                  {badge.num}
+                HOSTEL REGISTER
+              </div>
+              <div className="font-bold" style={{ fontSize: 14, color: "#64748B" }}>
+                MANUAL ACCOUNTS
+              </div>
+            </div>
+
+            {/* Scribbled Ruled Lines */}
+            <div className="mt-10 flex flex-col gap-5" style={{ marginLeft: 66, marginRight: 34 }}>
+              {[86, 68, 92, 58, 82, 72].map((w, idx) => (
+                <div key={idx} className="flex items-center gap-3">
+                  <div
+                    className="rounded-full"
+                    style={{
+                      width: 10,
+                      height: 10,
+                      backgroundColor: idx % 2 === 0 ? THEME_COLORS.amber : THEME_COLORS.danger,
+                    }}
+                  />
+                  <div
+                    className="rounded"
+                    style={{
+                      height: 10,
+                      width: `${w}%`,
+                      backgroundColor: "rgba(255,255,255,0.16)",
+                    }}
+                  />
                 </div>
-              </div>
+              ))}
+            </div>
+
+            {/* Animated Glowing Red X Slash at f 65 */}
+            {frame >= 65 && (
+              <svg
+                width="390"
+                height="490"
+                viewBox="0 0 390 490"
+                className="absolute inset-0 pointer-events-none"
+              >
+                <line
+                  x1="70"
+                  y1="100"
+                  x2={70 + 260 * Math.min(1, slashProgress * 2)}
+                  y2={100 + 300 * Math.min(1, slashProgress * 2)}
+                  stroke={THEME_COLORS.danger}
+                  strokeWidth="22"
+                  strokeLinecap="round"
+                  style={{ filter: "drop-shadow(0 0 18px rgba(239,68,68,0.85))" }}
+                />
+                {slashProgress > 0.5 && (
+                  <line
+                    x1="330"
+                    y1="100"
+                    x2={330 - 260 * Math.min(1, (slashProgress - 0.5) * 2)}
+                    y2={100 + 300 * Math.min(1, (slashProgress - 0.5) * 2)}
+                    stroke={THEME_COLORS.danger}
+                    strokeWidth="22"
+                    strokeLinecap="round"
+                    style={{ filter: "drop-shadow(0 0 18px rgba(239,68,68,0.85))" }}
+                  />
+                )}
+              </svg>
+            )}
+          </div>
+        </div>
+
+        {/* 4 Glowing Warning Pills Bursting Radially (f 105, 111, 117, 123) */}
+        {RADIAL_WARNINGS.map((item, idx) => {
+          const Icon = item.icon;
+          const p = spring({ frame: frame - item.delay, fps, config: SPRINGS.BOUNCY });
+          if (frame < item.delay) return null;
+          const floatY = Math.sin(frame * 0.1 + idx) * 6;
+
+          return (
+            <div
+              key={item.num}
+              className="absolute flex items-center gap-3 px-6 py-4 rounded-2xl"
+              style={{
+                left: "50%",
+                top: "50%",
+                ...GLASS_CARD_STYLE,
+                borderColor: item.color,
+                boxShadow: `0 0 36px ${item.color}55, 0 18px 36px rgba(0,0,0,0.65)`,
+                transform: `translate(-50%, -50%) translate(${item.x * p}px, ${item.y * p + floatY}px) scale(${p})`,
+                opacity: p,
+              }}
+            >
               <div
+                className="flex items-center justify-center rounded-full font-black"
                 style={{
-                  padding: "5px 14px",
-                  borderRadius: 999,
-                  backgroundColor: "rgba(11, 13, 20, 0.9)",
-                  border: `1.5px solid ${badge.color}`,
-                  boxShadow: spotlight > 0.1 ? `0 0 20px ${badge.glow}` : "none",
-                  color: COLORS.white,
-                  fontSize: 18,
-                  fontWeight: 800,
-                  letterSpacing: 1.2,
-                  whiteSpace: "nowrap",
+                  width: 44,
+                  height: 44,
+                  backgroundColor: item.color,
+                  color: THEME_COLORS.white,
+                  fontSize: 24,
                 }}
               >
-                {badge.label}
+                {item.num}
               </div>
+              <Icon size={28} color={item.color} strokeWidth={2.5} />
+              <span
+                className="font-black uppercase tracking-wide"
+                style={{ fontSize: 25, color: THEME_COLORS.white }}
+              >
+                {item.label}
+              </span>
             </div>
           );
         })}
       </div>
 
-      {/* Bottom Hook Teaser Pill */}
-      <div
-        style={{
-          marginTop: 70,
-          opacity: interpolate(frame, [176, 192], [0, 1], {
-            extrapolateLeft: "clamp",
-            extrapolateRight: "clamp",
-          }),
-          transform: `translateY(${interpolate(frame, [176, 192], [24, 0], {
-            extrapolateLeft: "clamp",
-            extrapolateRight: "clamp",
-          })}px)`,
-          padding: "16px 34px",
-          borderRadius: 18,
-          backgroundColor: "rgba(245, 158, 11, 0.12)",
-          border: `1.5px solid ${COLORS.glassBorderWarm}`,
-          color: COLORS.goldLight,
-          fontSize: 28,
-          fontWeight: 800,
-          letterSpacing: 1,
-        }}
-      >
-        LET&apos;S BREAK THEM DOWN →
-      </div>
+      {/* Bottom Safe-Zone Kinetic Telugu Caption */}
+      <KineticCaption
+        delay={14}
+        english="4 Monthly Headaches"
+        telugu="పాత రిజిస్టర్లలో లెక్కలు రాస్తున్నారా?"
+        accentColor={THEME_COLORS.danger}
+      />
     </AbsoluteFill>
   );
 };

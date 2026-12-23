@@ -9,14 +9,14 @@ import { AthithiReel } from "./AthithiReel";
 import { HelloWorld } from "./HelloWorld";
 import { Logo } from "./HelloWorld/Logo";
 import { Title } from "./HelloWorld/Title";
-import { VIDEO, VOICEOVER_SRC } from "./constants/timeline";
+import { ASSETS, VIDEO } from "./constants/timeline";
 
 const calculateAthithiMetadata: CalculateMetadataFunction<
   Record<string, unknown>
 > = async () => {
   try {
     const audioDurationInSeconds = await getAudioDurationInSeconds(
-      staticFile(VOICEOVER_SRC),
+      staticFile(ASSETS.voiceover),
     );
     return {
       durationInFrames:

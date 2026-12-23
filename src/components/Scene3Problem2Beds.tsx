@@ -6,591 +6,219 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
+import { AlertTriangle, BedDouble, HelpCircle, Search, X } from "lucide-react";
 import {
-  AlertCircle,
-  BedDouble,
-  HelpCircle,
-  ScanSearch,
-  UserPlus,
-  X,
-} from "lucide-react";
-import {
-  COLORS,
+  CLAMP,
   FONTS,
-  SPRING_CONFIGS,
-  TIMELINE,
-  VIDEO,
-  buildExtrudedTextStyle,
-} from "../constants/timeline";
+  GLASS_CARD_STYLE,
+  SPRINGS,
+  THEME_COLORS,
+  buildExtrudedText,
+} from "../constants/theme";
+import { TIMELINE, VIDEO } from "../constants/timeline";
+import { KineticCaption } from "./KineticCaption";
 
-const DAYS = Array.from({ length: 30 }, (_, i) => i + 1);
+const TILES = Array.from({ length: 24 }, (_, i) => i);
 
-// Scene 3 starts at global frame 826 (27.16s @ 30 FPS)
-const GRID_START_FRAME = 45; // 29.01s -> 826 + 45 = 871
-const POP_X_FRAME = 101; // 30.27s -> 826 + 101 = 927
-const POP_Q_FRAME = 104; // 30.30s (+0.10s = +3 frames after X!)
-const NEW_ADMISSION_FRAME = 224; // 35.00s -> 826 + 224 = 1050
-
-const POP_X_INDEX = 7; // Day 08 (spaced cleanly from Day 16)
-const POP_Q_INDEX = 15; // Day 16
-
-const getCellState = (dayIndex: number, frame: number): "x" | "q" | "idle" => {
-  // Keep popped highlight cells locked to their hero X / ? icons once popped
-  if (frame >= POP_X_FRAME && dayIndex === POP_X_INDEX) return "x";
-  if (frame >= POP_Q_FRAME && dayIndex === POP_Q_INDEX) return "q";
-
-  const tick = Math.floor(frame / 6);
+const getTileState = (idx: number, frame: number): "occupied" | "x" | "q" => {
+  const step = Math.floor(frame / 6);
   const hash =
-    Math.abs(Math.sin((dayIndex + 1) * 127.1 + (tick + 1) * 311.7) * 43758.5453) %
-    1;
-  if (hash < 0.36) return "x";
-  if (hash < 0.72) return "q";
-  return "idle";
+    Math.abs(Math.sin((idx + 1) * 91.7 + (step + 1) * 213.3) * 43758.5453) % 1;
+  if (hash < 0.34) return "x";
+  if (hash < 0.68) return "q";
+  return "occupied";
 };
 
+// Scene 3: Global 429 – 654 (Local 0 – 225)
 export const Scene3Problem2Beds: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const totalDur = TIMELINE.scene3Beds.duration + VIDEO.transitionFrames;
-  const enterFade = interpolate(frame, [0, 10], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-  const exitProgress = interpolate(
-    frame,
-    [totalDur - VIDEO.transitionFrames - 2, totalDur],
-    [0, 1],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
-  );
+  const dur = TIMELINE.scene3Beds.duration + VIDEO.transitionFrames;
+  const enter = interpolate(frame, [0, 6], [0, 1], CLAMP);
+  const exit = interpolate(frame, [dur - VIDEO.transitionFrames, dur], [0, 1], CLAMP);
 
-  const headerSpring = spring({
-    frame,
-    fps,
-    config: SPRING_CONFIGS.snappy,
-  });
+  const headerSpring = spring({ frame, fps, config: SPRINGS.SNAPPY });
+  const matrixSpring = spring({ frame: frame - 30, fps, config: SPRINGS.SMOOTH });
 
-  const bedPillSpring = spring({
-    frame: frame - 18,
-    fps,
-    config: SPRING_CONFIGS.bouncy,
-  });
+  // Sweeping Magnifying Glass Scanner (local 140–225)
+  const scanActive = frame >= 140;
+  const scanAlpha = interpolate(frame, [140, 152], [0, 1], CLAMP);
+  const scanX = interpolate(frame, [140, 220], [-240, 240], CLAMP);
+  const scanY = Math.sin((frame - 140) * 0.22) * 140;
 
-  const gridSpring = spring({
-    frame: frame - GRID_START_FRAME,
-    fps,
-    config: SPRING_CONFIGS.snappy,
-  });
-
-  const popXSpring = spring({
-    frame: frame - POP_X_FRAME,
-    fps,
-    config: SPRING_CONFIGS.bouncy,
-  });
-  const popQSpring = spring({
-    frame: frame - POP_Q_FRAME,
-    fps,
-    config: SPRING_CONFIGS.bouncy,
-  });
-
-  const admissionSpring = spring({
-    frame: frame - NEW_ADMISSION_FRAME,
-    fps,
-    config: SPRING_CONFIGS.bouncy,
-  });
-
-  // Bouncing "unable to fit" shake for the new admission badge after 35s
-  const admissionActive = frame >= NEW_ADMISSION_FRAME;
-  const bouncePhase = admissionActive ? frame - NEW_ADMISSION_FRAME : 0;
-  const blockedShake =
-    admissionActive && bouncePhase > 10
-      ? Math.sin(bouncePhase * 0.55) * 9
-      : 0;
-
-  const scanPercent = (((frame - GRID_START_FRAME) * 1.45) % 130) - 15;
+  const bannerSpring = spring({ frame: frame - 148, fps, config: SPRINGS.BOUNCY });
 
   return (
     <AbsoluteFill
+      className="items-center justify-start px-12 pt-28"
       style={{
         fontFamily: FONTS.display,
-        justifyContent: "flex-start",
-        alignItems: "center",
-        paddingTop: 120,
-        paddingLeft: 56,
-        paddingRight: 56,
-        opacity: enterFade * (1 - exitProgress),
-        transform: `translateX(${(1 - enterFade) * 60 - exitProgress * 60}px) scale(${1 - exitProgress * 0.05})`,
+        opacity: enter * (1 - exit),
+        transform: `translateX(${(1 - enter) * 40 - exit * 40}px) scale(${0.96 + enter * 0.04 - exit * 0.05})`,
       }}
     >
-      {/* Giant Outlined Watermark "2" */}
+      {/* Outlined Watermark "02" */}
       <div
+        className="absolute right-4 top-20 font-black select-none pointer-events-none leading-none"
         style={{
-          position: "absolute",
-          top: 90,
-          right: 18,
-          fontSize: 540,
-          fontWeight: 900,
-          lineHeight: 0.85,
+          fontSize: 440,
           color: "transparent",
           WebkitTextStroke: "4px rgba(245, 158, 11, 0.14)",
-          userSelect: "none",
-          pointerEvents: "none",
-          transform: `translateY(${(1 - headerSpring) * 40}px)`,
         }}
       >
-        2
+        02
       </div>
 
-      {/* Problem 2 Badge */}
+      {/* Top Red Pill + Title */}
       <div
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 10,
-          padding: "10px 26px",
-          borderRadius: 999,
-          backgroundColor: COLORS.red,
-          color: COLORS.white,
-          fontSize: 26,
-          fontWeight: 900,
-          letterSpacing: 2.2,
-          boxShadow: "0 0 32px rgba(239, 68, 68, 0.55)",
-          transform: `scale(${0.75 + headerSpring * 0.25}) translateY(${(1 - headerSpring) * -30}px)`,
-          marginBottom: 26,
-        }}
-      >
-        <AlertCircle size={24} strokeWidth={2.8} />
-        PROBLEM 2
-      </div>
-
-      {/* Headline (text-only intro at 27.16s) */}
-      <div
-        style={{
-          textAlign: "center",
-          transform: `translateY(${(1 - headerSpring) * -20}px)`,
-          marginBottom: 14,
-        }}
+        className="flex flex-col items-center mb-10"
+        style={{ transform: `translateY(${(1 - headerSpring) * -30}px)` }}
       >
         <div
+          className="px-6 py-2 rounded-full font-black tracking-widest uppercase mb-4"
           style={{
-            fontSize: 76,
-            fontWeight: 900,
-            lineHeight: 1.03,
-            letterSpacing: -1.5,
-            color: COLORS.goldLight,
-            ...buildExtrudedTextStyle(COLORS.goldDark, 6, "rgba(245, 158, 11, 0.35)"),
+            backgroundColor: THEME_COLORS.danger,
+            color: THEME_COLORS.white,
+            fontSize: 22,
+            boxShadow: `0 0 28px ${THEME_COLORS.dangerGlow}`,
           }}
         >
-          EMPTY BED
+          PROBLEM 2 / 4
         </div>
         <div
+          className="text-center font-black uppercase leading-none tracking-tight"
           style={{
-            fontSize: 76,
-            fontWeight: 900,
-            lineHeight: 1.03,
-            letterSpacing: -1.5,
-            color: COLORS.white,
-            ...buildExtrudedTextStyle("#334155", 6, "rgba(255, 255, 255, 0.2)"),
+            fontSize: 72,
+            color: THEME_COLORS.goldLight,
+            ...buildExtrudedText(THEME_COLORS.goldDark, 6, THEME_COLORS.amberGlow),
           }}
         >
-          UPDATE
+          VACANT BED
+          <div style={{ color: THEME_COLORS.white }}>CONFUSION</div>
         </div>
       </div>
 
+      {/* 2.5D Room & Bed Status Matrix (4x6 grid) */}
       <div
+        className="relative w-full rounded-3xl p-7"
         style={{
-          fontSize: 28,
-          fontWeight: 600,
-          color: COLORS.muted,
-          marginBottom: 40,
-          textAlign: "center",
+          ...GLASS_CARD_STYLE,
+          transform: `perspective(1200px) rotateX(6deg) scale(${0.9 + matrixSpring * 0.1})`,
+          opacity: matrixSpring,
         }}
       >
-        Who checked out? Which bed is actually free today?
-      </div>
-
-      {/* Mystery Bed Scanner Pill */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 20,
-          padding: "20px 38px",
-          borderRadius: 999,
-          backgroundColor: "rgba(245, 158, 11, 0.14)",
-          border: `2px solid ${COLORS.amber}`,
-          boxShadow: "0 0 36px rgba(245, 158, 11, 0.25)",
-          transform: `scale(${bedPillSpring})`,
-          marginBottom: 38,
-        }}
-      >
-        <BedDouble size={44} color={COLORS.goldLight} strokeWidth={2.4} />
-        <div
-          style={{
-            fontSize: 34,
-            fontWeight: 900,
-            color: COLORS.white,
-            letterSpacing: 1.8,
-          }}
-        >
-          1 BED
-        </div>
-        <span style={{ color: COLORS.amber, fontSize: 30, fontWeight: 900 }}>•</span>
-        <div
-          style={{
-            fontSize: 34,
-            fontWeight: 900,
-            color: COLORS.goldLight,
-            letterSpacing: 1.8,
-          }}
-        >
-          30 DAYS
-        </div>
-        <ScanSearch
-          size={36}
-          color={COLORS.redSoft}
-          strokeWidth={2.4}
-          style={{
-            transform: `rotate(${Math.sin(frame * 0.18) * 14}deg)`,
-          }}
-        />
-      </div>
-
-      {/* 30-Day Mystery Calendar Matrix — enters at 29.01s (local 45) */}
-      <div
-        style={{
-          position: "relative",
-          width: "100%",
-          padding: "34px 30px 34px",
-          borderRadius: 34,
-          backgroundColor: COLORS.glass,
-          border: `1.5px solid ${COLORS.glassBorder}`,
-          boxShadow: "0 30px 65px rgba(0, 0, 0, 0.6)",
-          overflow: "visible",
-          opacity: frame >= GRID_START_FRAME ? gridSpring : 0,
-          transform: `translateY(${(1 - gridSpring) * 40}px) scale(${0.92 + gridSpring * 0.08})`,
-        }}
-      >
-        {/* Header Bar */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: 24,
-          }}
-        >
-          <span
-            style={{
-              fontSize: 24,
-              fontWeight: 800,
-              color: COLORS.white,
-              letterSpacing: 1.4,
-            }}
-          >
-            OCCUPANCY TRACKER
-          </span>
-          <div style={{ display: "flex", gap: 18, fontSize: 20, fontWeight: 800 }}>
-            <span
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                color: COLORS.redSoft,
-              }}
-            >
-              <X size={20} strokeWidth={3} /> FULL?
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <BedDouble size={28} color={THEME_COLORS.amber} />
+            <span className="font-black uppercase tracking-wider" style={{ fontSize: 23, color: THEME_COLORS.white }}>
+              LIVE BED MATRIX?
             </span>
-            <span
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                color: COLORS.goldLight,
-              }}
-            >
-              <HelpCircle size={20} strokeWidth={2.8} /> FREE?
-            </span>
+          </div>
+          <div className="flex gap-4 font-extrabold" style={{ fontSize: 18 }}>
+            <span style={{ color: THEME_COLORS.redSoft }}>✕ OCCUPIED</span>
+            <span style={{ color: THEME_COLORS.goldLight }}>? VACANT?</span>
           </div>
         </div>
 
-        {/* 6x5 Day Matrix */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(6, 1fr)",
-            gap: 14,
-            position: "relative",
-          }}
-        >
-          {DAYS.map((day, idx) => {
-            const cellEnter = spring({
-              frame: frame - GRID_START_FRAME - idx * 0.9,
+        <div className="grid grid-cols-4 gap-4">
+          {TILES.map((idx) => {
+            const tileAppear = spring({
+              frame: frame - 32 - idx * 1.4,
               fps,
-              config: { damping: 14, stiffness: 220, mass: 0.55 },
+              config: SPRINGS.SNAPPY,
             });
-            const state = getCellState(idx, frame);
+            const state = getTileState(idx, frame);
             const isX = state === "x";
             const isQ = state === "q";
 
-            const isPoppedX = idx === POP_X_INDEX && frame >= POP_X_FRAME;
-            const isPoppedQ = idx === POP_Q_INDEX && frame >= POP_Q_FRAME;
-            const popBoost = isPoppedX
-              ? 1 + popXSpring * 0.34
-              : isPoppedQ
-                ? 1 + popQSpring * 0.34
-                : 1;
-
-            const bg = isPoppedX
-              ? "rgba(239, 68, 68, 0.92)"
-              : isPoppedQ
-                ? "rgba(245, 158, 11, 0.92)"
-                : isX
-                  ? "rgba(239, 68, 68, 0.24)"
-                  : isQ
-                    ? "rgba(245, 158, 11, 0.24)"
-                    : "rgba(255, 255, 255, 0.05)";
-            const border = isPoppedX
-              ? "#FFFFFF"
-              : isPoppedQ
-                ? "#FFFFFF"
-                : isX
-                  ? "rgba(239, 68, 68, 0.72)"
-                  : isQ
-                    ? "rgba(245, 158, 11, 0.72)"
-                    : "rgba(255, 255, 255, 0.1)";
+            const bg = isX
+              ? "rgba(239, 68, 68, 0.22)"
+              : isQ
+                ? "rgba(245, 158, 11, 0.24)"
+                : "rgba(255, 255, 255, 0.06)";
+            const border = isX
+              ? THEME_COLORS.danger
+              : isQ
+                ? THEME_COLORS.amber
+                : "rgba(255, 255, 255, 0.14)";
 
             return (
               <div
-                key={day}
+                key={idx}
+                className="flex flex-col items-center justify-between rounded-2xl p-3"
                 style={{
-                  position: "relative",
-                  zIndex: isPoppedX || isPoppedQ ? 20 : 1,
-                  height: 122,
-                  borderRadius: 18,
+                  height: 112,
                   backgroundColor: bg,
-                  border: `${isPoppedX || isPoppedQ ? 3 : 2}px solid ${border}`,
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  padding: "10px 8px 12px",
-                  transform: `scale(${cellEnter * popBoost * (isX || isQ ? 1.03 : 0.98)}) rotate(${isPoppedX ? -4 : isPoppedQ ? 4 : 0}deg)`,
-                  boxShadow: isPoppedX
-                    ? "0 0 46px rgba(239, 68, 68, 0.9), 0 18px 40px rgba(0,0,0,0.65)"
-                    : isPoppedQ
-                      ? "0 0 46px rgba(245, 158, 11, 0.9), 0 18px 40px rgba(0,0,0,0.65)"
-                      : isX
-                        ? "0 0 20px rgba(239, 68, 68, 0.25)"
-                        : isQ
-                          ? "0 0 20px rgba(245, 158, 11, 0.25)"
-                          : "none",
+                  border: `1.5px solid ${border}`,
+                  boxShadow: isQ ? `0 0 20px ${THEME_COLORS.amberGlow}` : "none",
+                  transform: `scale(${tileAppear})`,
                 }}
               >
-                <span
-                  style={{
-                    alignSelf: "flex-start",
-                    fontSize: 18,
-                    fontWeight: 800,
-                    color: isPoppedX || isPoppedQ ? "#0B0D14" : COLORS.muted,
-                  }}
-                >
-                  {String(day).padStart(2, "0")}
+                <span className="self-start font-extrabold" style={{ fontSize: 15, color: THEME_COLORS.muted }}>
+                  RM {101 + idx}
                 </span>
-
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    marginBottom: 4,
-                  }}
-                >
+                <div className="mb-1">
                   {isX ? (
-                    <X
-                      size={isPoppedX ? 54 : 48}
-                      color={isPoppedX ? "#FFFFFF" : COLORS.red}
-                      strokeWidth={3.4}
-                    />
+                    <X size={40} color={THEME_COLORS.danger} strokeWidth={3} />
                   ) : isQ ? (
-                    <HelpCircle
-                      size={isPoppedQ ? 52 : 46}
-                      color={isPoppedQ ? "#0B0D14" : COLORS.amber}
-                      strokeWidth={3}
-                    />
+                    <HelpCircle size={40} color={THEME_COLORS.amber} strokeWidth={2.8} />
                   ) : (
-                    <span
-                      style={{
-                        fontSize: 24,
-                        fontWeight: 800,
-                        color: "rgba(148, 163, 184, 0.35)",
-                      }}
-                    >
-                      —
+                    <span className="font-black tracking-wider" style={{ fontSize: 15, color: THEME_COLORS.muted }}>
+                      OCCUPIED
                     </span>
                   )}
                 </div>
-
-                {/* Tiny pop-out label pill under popped X or ? card */}
-                {isPoppedX && (
-                  <div
-                    style={{
-                      position: "absolute",
-                      bottom: -18,
-                      padding: "3px 10px",
-                      borderRadius: 999,
-                      backgroundColor: "#0B0D14",
-                      border: `1.5px solid ${COLORS.red}`,
-                      color: COLORS.redSoft,
-                      fontSize: 12,
-                      fontWeight: 900,
-                      letterSpacing: 0.8,
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    FULL?
-                  </div>
-                )}
-                {isPoppedQ && (
-                  <div
-                    style={{
-                      position: "absolute",
-                      bottom: -18,
-                      padding: "3px 10px",
-                      borderRadius: 999,
-                      backgroundColor: "#0B0D14",
-                      border: `1.5px solid ${COLORS.amber}`,
-                      color: COLORS.goldLight,
-                      fontSize: 12,
-                      fontWeight: 900,
-                      letterSpacing: 0.8,
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    EMPTY?
-                  </div>
-                )}
               </div>
             );
           })}
         </div>
 
-        {/* Sweeping Scanner Beam (clipped cleanly inside inner overlay) */}
-        {frame >= GRID_START_FRAME && (
+        {/* Sweeping Magnifying Glass Scanner (local 140–225) */}
+        {scanActive && (
           <div
+            className="absolute left-1/2 top-1/2 pointer-events-none flex items-center justify-center rounded-full"
             style={{
-              position: "absolute",
-              inset: 0,
-              borderRadius: 34,
-              overflow: "hidden",
-              pointerEvents: "none",
-              zIndex: 5,
+              width: 170,
+              height: 170,
+              backgroundColor: "rgba(239, 68, 68, 0.14)",
+              border: `4px solid ${THEME_COLORS.goldLight}`,
+              boxShadow: `0 0 46px ${THEME_COLORS.amberGlow}, 0 24px 48px rgba(0,0,0,0.65)`,
+              opacity: scanAlpha,
+              transform: `translate(-50%, -50%) translate(${scanX}px, ${scanY}px)`,
+              zIndex: 20,
             }}
           >
-            <div
-              style={{
-                position: "absolute",
-                left: 0,
-                right: 0,
-                top: `${scanPercent}%`,
-                height: 6,
-                background:
-                  "linear-gradient(90deg, transparent 0%, #F59E0B 25%, #EF4444 50%, #F59E0B 75%, transparent 100%)",
-                boxShadow: "0 0 28px 6px rgba(239, 68, 68, 0.55)",
-                opacity: 0.85,
-              }}
-            />
+            <Search size={76} color={THEME_COLORS.goldLight} strokeWidth={2.6} />
           </div>
         )}
       </div>
 
-      {/* New Admission Blocked Card — enters at 35.00s (local 224)! */}
-      <div
-        style={{
-          marginTop: 52,
-          width: "100%",
-          padding: "28px 32px",
-          borderRadius: 28,
-          background:
-            "linear-gradient(90deg, rgba(127, 29, 29, 0.56) 0%, rgba(18, 22, 36, 0.92) 100%)",
-          border: `2px solid ${COLORS.red}`,
-          boxShadow: "0 0 42px rgba(239, 68, 68, 0.30)",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 20,
-          opacity: admissionActive ? admissionSpring : 0,
-          transform: `translateY(${(1 - admissionSpring) * 40}px) translateX(${blockedShake}px) scale(${0.9 + admissionSpring * 0.1})`,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-          <div
-            style={{
-              width: 78,
-              height: 78,
-              borderRadius: 22,
-              backgroundColor: "rgba(239, 68, 68, 0.22)",
-              border: `2px solid ${COLORS.red}`,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-            }}
-          >
-            <UserPlus size={40} color={COLORS.goldLight} strokeWidth={2.5} />
-          </div>
-          <div>
-            <div
-              style={{
-                fontSize: 24,
-                fontWeight: 900,
-                color: COLORS.white,
-                letterSpacing: 0.6,
-              }}
-            >
-              NEW ADMISSION?
-            </div>
-            <div
-              style={{
-                fontFamily: FONTS.telugu,
-                fontSize: 26,
-                fontWeight: 700,
-                color: COLORS.goldLight,
-                marginTop: 4,
-              }}
-            >
-              ఏ బెడ్ ఖాళీగా ఉందో తెలియదు!
-            </div>
-          </div>
-        </div>
-
+      {/* Red Glassmorphic "NO LIVE UPDATE" Banner (local 148+) */}
+      {frame >= 145 && (
         <div
+          className="mt-7 w-full rounded-2xl px-7 py-5 flex items-center justify-center gap-4"
           style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: 6,
-            padding: "12px 22px",
-            borderRadius: 18,
-            backgroundColor: COLORS.red,
-            boxShadow: "0 0 26px rgba(239, 68, 68, 0.6)",
-            flexShrink: 0,
+            ...GLASS_CARD_STYLE,
+            backgroundColor: "rgba(127, 29, 29, 0.72)",
+            borderColor: THEME_COLORS.danger,
+            boxShadow: `0 0 40px ${THEME_COLORS.dangerGlow}`,
+            opacity: bannerSpring,
+            transform: `scale(${0.86 + bannerSpring * 0.14})`,
           }}
         >
-          <X size={30} color="#FFFFFF" strokeWidth={3.4} />
-          <span
-            style={{
-              fontSize: 14,
-              fontWeight: 900,
-              color: "#FFFFFF",
-              letterSpacing: 1.1,
-              whiteSpace: "nowrap",
-            }}
-          >
-            NO UPDATE
+          <AlertTriangle size={34} color={THEME_COLORS.goldLight} strokeWidth={2.6} />
+          <span className="font-black uppercase tracking-widest" style={{ fontSize: 32, color: THEME_COLORS.white }}>
+            NO LIVE UPDATE
           </span>
         </div>
-      </div>
+      )}
+
+      <KineticCaption
+        delay={12}
+        telugu="ఏ బెడ్ ఖాళీగా ఉందో వెతుక్కోవాలి!"
+        accentColor={THEME_COLORS.amber}
+      />
     </AbsoluteFill>
   );
 };

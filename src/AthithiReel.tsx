@@ -14,71 +14,81 @@ import { Scene4Problem34Ops } from "./components/Scene4Problem34Ops";
 import { Scene5Bridge } from "./components/Scene5Bridge";
 import { Scene6AppShowcase } from "./components/Scene6AppShowcase";
 import { Scene7FinalCTA } from "./components/Scene7FinalCTA";
-import { TIMELINE, VIDEO, VOICEOVER_SRC } from "./constants/timeline";
+import { ASSETS, SFX_CUES, TIMELINE, VIDEO } from "./constants/timeline";
 
 export const AthithiReel: React.FC = () => {
   const { durationInFrames } = useVideoConfig();
   const overlap = VIDEO.transitionFrames;
-  const ctaDuration = Math.max(120, durationInFrames - TIMELINE.scene7Cta.start);
+  const ctaDuration = Math.max(
+    TIMELINE.scene7Cta.duration,
+    durationInFrames - TIMELINE.scene7Cta.start,
+  );
 
   return (
-    <AbsoluteFill
-      style={{
-        translate: "-3px 0px"
-      }}
-    >
-      {/* Master Voiceover Track */}
-      <Audio src={staticFile(VOICEOVER_SRC)} />
+    <AbsoluteFill>
+      {/* Master Telugu Voiceover (Volume: 1.0) */}
+      <Audio src={staticFile(ASSETS.voiceover)} volume={1.0} />
 
-      {/* Persistent Animated Charcoal Radial + Perspective Grid Background */}
+      {/* Synchronized Programmatic SFX Layers */}
+      {SFX_CUES.map((cue) => (
+        <Sequence
+          key={cue.id}
+          name={`SFX: ${cue.id}`}
+          from={cue.from}
+          durationInFrames={cue.durationInFrames + 6}
+        >
+          <Audio src={staticFile(cue.src)} volume={cue.volume} />
+        </Sequence>
+      ))}
+
+      {/* Persistent 2.5D Perspective Floor Grid + Volumetric Rays + Bokeh Particles */}
       <TechBackground />
 
-      {/* Scene 1: 0:00 – 0:04 (Frames 0–120) */}
+      {/* Scene 1: Frames 0 – 186 (0.0s – 6.2s) */}
       <Sequence
-        name="Scene 1: Hook"
-        from={TIMELINE.scene1Hook.start}
+        name="Scene 1: Still Using Registers?"
         durationInFrames={TIMELINE.scene1Hook.duration + overlap}
       >
         <Scene1Hook />
       </Sequence>
 
-      {/* Scene 2: 0:04 – 0:13 (Frames 120–390) */}
+      {/* Scene 2: Frames 186 – 429 (6.2s – 14.3s) */}
       <Sequence
-        name="Scene 2: Problem 1 Rent"
+        name="Scene 2: Rent Collection"
         from={TIMELINE.scene2Rent.start}
         durationInFrames={TIMELINE.scene2Rent.duration + overlap}
       >
         <Scene2Problem1Rent />
       </Sequence>
 
-      {/* Scene 3: 0:13 – 0:21 (Frames 390–630) */}
+      {/* Scene 3: Frames 429 – 654 (14.3s – 21.8s) */}
       <Sequence
-        name="Scene 3: Problem 2 Beds"
+        name="Scene 3: Vacant Bed Confusion"
         from={TIMELINE.scene3Beds.start}
         durationInFrames={TIMELINE.scene3Beds.duration + overlap}
       >
         <Scene3Problem2Beds />
       </Sequence>
 
-      {/* Scene 4: 0:21 – 0:30 (Frames 630–900) */}
+      {/* Scene 4: Frames 654 – 924 (21.8s – 30.8s) */}
       <Sequence
-        name="Scene 4: Problems 3 & 4 Ops"
+        name="Scene 4: Daily Expenses & Staff"
         from={TIMELINE.scene4Ops.start}
         durationInFrames={TIMELINE.scene4Ops.duration + overlap}
       >
         <Scene4Problem34Ops />
       </Sequence>
 
-      {/* Scene 5: 01:04:24 – 01:09:22 (Frames 1944–2092, 0.6s fade-out built in) */}
+      {/* Scene 5: Frames 924 – 1032 (30.8s – 34.4s) */}
       <Sequence
-        name="Scene 5: Athithi Bridge"
+        name="Scene 5: Athithi Brand Reveal"
         from={TIMELINE.scene5Bridge.start}
-        durationInFrames={TIMELINE.scene5Bridge.duration}
+        durationInFrames={TIMELINE.scene5Bridge.duration + overlap}
       >
         <Scene5Bridge />
       </Sequence>
 
-      {/* Scene 6: 0:33 – 0:41 (Frames 990–1230) */}
+      {/* Scene 6: Frames 1032 – 1299 (34.4s – 43.3s) */}
       <Sequence
         name="Scene 6: App Showcase"
         from={TIMELINE.scene6Showcase.start}
@@ -87,7 +97,7 @@ export const AthithiReel: React.FC = () => {
         <Scene6AppShowcase />
       </Sequence>
 
-      {/* Scene 7: 0:41 – End (Frames 1230–End) */}
+      {/* Scene 7: Frames 1299 – End (43.3s – End) */}
       <Sequence
         name="Scene 7: Final CTA"
         from={TIMELINE.scene7Cta.start}

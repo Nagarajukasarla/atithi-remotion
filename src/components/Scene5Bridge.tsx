@@ -6,160 +6,99 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { Sparkles } from "lucide-react";
-import {
-  COLORS,
-  FONTS,
-  SPRING_CONFIGS,
-  TIMELINE,
-  buildExtrudedTextStyle,
-} from "../constants/timeline";
+import { CLAMP, FONTS, SPRINGS, THEME_COLORS, buildExtrudedText } from "../constants/theme";
+import { TIMELINE, VIDEO } from "../constants/timeline";
+import { KineticCaption } from "./KineticCaption";
 
-// 0.6s fade-out = 18 frames at 30 FPS
-const FADEOUT_FRAMES = 18;
-
+// Scene 5: Global 924 – 1032 (Local 0 – 108)
 export const Scene5Bridge: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const totalDur = TIMELINE.scene5Bridge.duration;
-  const exitProgress = interpolate(
-    frame,
-    [totalDur - FADEOUT_FRAMES, totalDur],
-    [0, 1],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
-  );
+  const dur = TIMELINE.scene5Bridge.duration + VIDEO.transitionFrames;
+  const exit = interpolate(frame, [dur - VIDEO.transitionFrames, dur], [0, 1], CLAMP);
 
-  // Shockwave rings exploding right as the problem cards implode
-  const ring1Progress = interpolate(frame, [2, 36], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-  const ring2Progress = interpolate(frame, [10, 48], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-
-  const implodeProgress = interpolate(frame, [0, 18], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-
-  const monogramSpring = spring({
-    frame: frame - 8,
-    fps,
-    config: SPRING_CONFIGS.bouncy,
-  });
-
-  const titleSpring = spring({
-    frame: frame - 22,
-    fps,
-    config: SPRING_CONFIGS.snappy,
-  });
-
-  const taglineOpacity = interpolate(frame, [36, 52], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-
-  const flashOpacity = interpolate(frame, [0, 8, 22], [0, 0.72, 0], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-
-  const shards = [
-    { x: -340, y: -420, color: COLORS.red },
-    { x: 340, y: -380, color: COLORS.amber },
-    { x: -320, y: 400, color: COLORS.amber },
-    { x: 320, y: 420, color: COLORS.red },
+  // Local 0–35: 4 glowing red dots race to center and collide
+  const dotProgress = interpolate(frame, [0, 35], [0, 1], CLAMP);
+  const dotOrigins = [
+    { x: -380, y: -520 },
+    { x: 380, y: -520 },
+    { x: -380, y: 520 },
+    { x: 380, y: 520 },
   ];
+
+  // Local 35+: Shockwave + Athithi Brand Reveal
+  const ringProgress = interpolate(frame, [35, 76], [0, 1], CLAMP);
+  const logoSpring = spring({ frame: frame - 35, fps, config: SPRINGS.BOUNCY });
+  const titleSpring = spring({ frame: frame - 46, fps, config: SPRINGS.SNAPPY });
 
   return (
     <AbsoluteFill
+      className="items-center justify-center px-12"
       style={{
         fontFamily: FONTS.display,
-        justifyContent: "center",
-        alignItems: "center",
-        opacity: 1 - exitProgress,
-        transform: `scale(${1 + exitProgress * 0.08})`,
+        opacity: 1 - exit,
+        transform: `scale(${1 + exit * 0.06})`,
       }}
     >
-      {/* Imploding problem shards */}
-      {frame < 20 &&
-        shards.map((s, i) => (
+      {/* 4 Glowing Red Problem Dots Imploding (local 0–35) */}
+      {frame < 37 &&
+        dotOrigins.map((origin, idx) => (
           <div
-            key={i}
+            key={idx}
+            className="absolute rounded-full pointer-events-none"
             style={{
-              position: "absolute",
-              width: 150,
-              height: 150,
-              borderRadius: 34,
-              backgroundColor: `${s.color}30`,
-              border: `3px solid ${s.color}`,
-              boxShadow: `0 0 36px ${s.color}`,
-              transform: `translate(${s.x * (1 - implodeProgress)}px, ${s.y * (1 - implodeProgress)}px) rotate(${implodeProgress * 180}deg) scale(${1 - implodeProgress * 0.85})`,
-              opacity: 1 - implodeProgress,
+              width: 34,
+              height: 34,
+              backgroundColor: THEME_COLORS.danger,
+              boxShadow: `0 0 36px ${THEME_COLORS.danger}`,
+              transform: `translate(${origin.x * (1 - dotProgress)}px, ${origin.y * (1 - dotProgress)}px) scale(${1 - dotProgress * 0.4})`,
+              opacity: 1 - dotProgress * 0.25,
             }}
           />
         ))}
 
-      {/* Central Indigo/Gold Shockwave Flash */}
-      <div
-        style={{
-          position: "absolute",
-          width: 780,
-          height: 780,
-          borderRadius: "50%",
-          background:
-            "radial-gradient(circle, rgba(253, 230, 138, 0.9) 0%, rgba(99, 102, 241, 0.55) 35%, transparent 70%)",
-          opacity: flashOpacity,
-          transform: `scale(${0.4 + ring1Progress * 1.4})`,
-        }}
-      />
+      {/* Expanding Indigo + Gold Shockwave Rings (local 35+) */}
+      {frame >= 35 && (
+        <>
+          <div
+            className="absolute rounded-full pointer-events-none"
+            style={{
+              width: 320,
+              height: 320,
+              border: `6px solid ${THEME_COLORS.goldLight}`,
+              boxShadow: `0 0 44px ${THEME_COLORS.amberGlow}`,
+              transform: `scale(${0.4 + ringProgress * 3.2})`,
+              opacity: (1 - ringProgress) * 0.9,
+            }}
+          />
+          <div
+            className="absolute rounded-full pointer-events-none"
+            style={{
+              width: 320,
+              height: 320,
+              border: `5px solid ${THEME_COLORS.indigo}`,
+              boxShadow: `0 0 54px ${THEME_COLORS.indigoGlow}`,
+              transform: `scale(${0.3 + ringProgress * 3.8})`,
+              opacity: (1 - ringProgress) * 0.85,
+            }}
+          />
+        </>
+      )}
 
-      {/* Expanding Shockwave Rings */}
+      {/* Unchanged Athithi Architectural Geometric 'A' Monogram */}
       <div
+        className="relative flex items-center justify-center mb-11"
         style={{
-          position: "absolute",
-          width: 340,
-          height: 340,
-          borderRadius: "50%",
-          border: `5px solid ${COLORS.goldLight}`,
-          transform: `scale(${0.5 + ring1Progress * 3.1})`,
-          opacity: (1 - ring1Progress) * 0.85,
-          boxShadow: `0 0 40px ${COLORS.amber}`,
-        }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          width: 340,
-          height: 340,
-          borderRadius: "50%",
-          border: `4px solid ${COLORS.indigo}`,
-          transform: `scale(${0.4 + ring2Progress * 3.5})`,
-          opacity: (1 - ring2Progress) * 0.78,
-          boxShadow: `0 0 48px ${COLORS.indigo}`,
-        }}
-      />
-
-      {/* Hero 'A' Geometric Monogram */}
-      <div
-        style={{
-          position: "relative",
           width: 310,
           height: 310,
           borderRadius: 72,
-          background:
-            "linear-gradient(145deg, #6366F1 0%, #4338CA 58%, #1E1B4B 100%)",
-          border: `3px solid rgba(253, 230, 138, 0.75)`,
+          background: "linear-gradient(145deg, #6366F1 0%, #4338CA 58%, #1E1B4B 100%)",
+          border: "3px solid rgba(253, 230, 138, 0.75)",
           boxShadow:
             "0 0 90px rgba(99, 102, 241, 0.72), 0 0 42px rgba(245, 158, 11, 0.35), 0 36px 80px rgba(0, 0, 0, 0.65)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          transform: `scale(${monogramSpring}) rotate(${(1 - monogramSpring) * -18}deg)`,
-          marginBottom: 46,
+          transform: `scale(${logoSpring}) rotate(${(1 - logoSpring) * -18}deg)`,
+          opacity: frame >= 35 ? logoSpring : 0,
         }}
       >
         <svg width="200" height="200" viewBox="0 0 200 200" fill="none">
@@ -179,71 +118,38 @@ export const Scene5Bridge: React.FC = () => {
         </svg>
       </div>
 
-      {/* Introducing Badge */}
+      {/* Bold Wide-Tracked ATHITHI Wordmark */}
       <div
+        className="font-black uppercase text-center leading-none"
         style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 10,
-          padding: "10px 26px",
-          borderRadius: 999,
-          backgroundColor: "rgba(99, 102, 241, 0.22)",
-          border: `1.5px solid ${COLORS.indigoSoft}`,
-          color: COLORS.indigoSoft,
-          fontSize: 22,
-          fontWeight: 800,
-          letterSpacing: 2.6,
-          marginBottom: 22,
-          opacity: titleSpring,
-          transform: `translateY(${(1 - titleSpring) * 20}px)`,
+          fontSize: 118,
+          letterSpacing: interpolate(frame, [46, 76], [24, 12], CLAMP),
+          color: THEME_COLORS.white,
+          opacity: frame >= 46 ? titleSpring : 0,
+          transform: `translateY(${(1 - titleSpring) * 32}px)`,
+          ...buildExtrudedText("#312E81", 6, THEME_COLORS.indigoGlow),
         }}
       >
-        <Sparkles size={20} color={COLORS.goldLight} />
-        THE ONE-APP SOLUTION
+        ATHITHI
       </div>
 
-      {/* Brand Wordmark */}
+      {/* Subtitle */}
       <div
+        className="mt-5 font-extrabold tracking-wide text-center"
         style={{
-          fontSize: 126,
-          fontWeight: 900,
-          letterSpacing: -3,
-          lineHeight: 0.96,
-          color: COLORS.white,
-          transform: `translateY(${(1 - titleSpring) * 44}px) scale(${0.86 + titleSpring * 0.14})`,
-          opacity: titleSpring,
-          ...buildExtrudedTextStyle("#312E81", 7, "rgba(99, 102, 241, 0.6)"),
-        }}
-      >
-        Athithi
-      </div>
-
-      <div
-        style={{
-          marginTop: 22,
           fontSize: 34,
-          fontWeight: 700,
-          color: COLORS.goldLight,
-          opacity: taglineOpacity,
-          transform: `translateY(${(1 - taglineOpacity) * 16}px)`,
-          letterSpacing: 0.8,
+          color: THEME_COLORS.goldLight,
+          opacity: interpolate(frame, [56, 74], [0, 1], CLAMP),
         }}
       >
-        Smart PG &amp; Hostel Management
+        Smart PG &amp; Hostel Manager
       </div>
 
-      <div
-        style={{
-          marginTop: 12,
-          fontFamily: FONTS.telugu,
-          fontSize: 32,
-          fontWeight: 600,
-          color: COLORS.muted,
-          opacity: taglineOpacity,
-        }}
-      >
-        మీ హోస్టల్ ఇప్పుడు మీ చేతిలో!
-      </div>
+      <KineticCaption
+        delay={44}
+        telugu="ఒకే ఒక్క స్మార్ట్ సొల్యూషన్ — అతిథి యాప్!"
+        accentColor={THEME_COLORS.indigo}
+      />
     </AbsoluteFill>
   );
 };
