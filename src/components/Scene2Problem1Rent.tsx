@@ -33,16 +33,16 @@ export const Scene2Problem1Rent: React.FC = () => {
   const occSpring = spring({ frame: frame - 35, fps, config: SPRINGS.BOUNCY });
   const bedCount = Math.round(interpolate(frame, [38, 86], [0, 100], CLAMP));
 
-  // Two 2.5D Tilted Calendar Date Cards (local 90–175)
-  const card5Spring = spring({ frame: frame - 90, fps, config: SPRINGS.BOUNCY });
-  const card9Spring = spring({ frame: frame - 120, fps, config: SPRINGS.BOUNCY });
+  // Two 2.5D Tilted Calendar Date Cards: 5TH (~00:11) & 9TH (~00:13)
+  const card5Spring = spring({ frame: frame - 75, fps, config: SPRINGS.BOUNCY });
+  const card9Spring = spring({ frame: frame - 135, fps, config: SPRINGS.BOUNCY });
 
-  const flash5 = frame >= 100 && Math.sin(frame * 0.42) > 0;
-  const flash9 = frame >= 130 && Math.cos(frame * 0.42) > 0;
+  const flash5 = frame >= 85 && Math.sin(frame * 0.42) > 0;
+  const flash9 = frame >= 145 && Math.cos(frame * 0.42) > 0;
 
-  // Frustrated Register + Running Stress Bar shaking horizontally (local 175–243)
-  const stressSpring = spring({ frame: frame - 175, fps, config: SPRINGS.SNAPPY });
-  const stressActive = frame >= 175;
+  // Frustrated Register + Running Stress Bar shaking horizontally (local 185–261)
+  const stressSpring = spring({ frame: frame - 185, fps, config: SPRINGS.SNAPPY });
+  const stressActive = frame >= 185;
   const shakeX = stressActive ? Math.sin(frame * 1.5) * 6 : 0;
 
   return (
@@ -144,7 +144,7 @@ export const Scene2Problem1Rent: React.FC = () => {
         <div
           className="flex-1 flex flex-col items-center"
           style={{
-            opacity: frame >= 90 ? card5Spring : 0,
+            opacity: frame >= 75 ? card5Spring : 0,
             transform: `perspective(1000px) translateX(${(1 - card5Spring) * -180}px) rotateY(10deg) rotateZ(-4deg) scale(${card5Spring})`,
           }}
         >
@@ -202,7 +202,7 @@ export const Scene2Problem1Rent: React.FC = () => {
         <div
           className="flex-1 flex flex-col items-center"
           style={{
-            opacity: frame >= 120 ? card9Spring : 0,
+            opacity: frame >= 135 ? card9Spring : 0,
             transform: `perspective(1000px) translateX(${(1 - card9Spring) * 180}px) rotateY(-10deg) rotateZ(4deg) scale(${card9Spring})`,
           }}
         >

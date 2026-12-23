@@ -19,10 +19,10 @@ import { TIMELINE, VIDEO } from "../constants/timeline";
 import { KineticCaption } from "./KineticCaption";
 
 const RADIAL_WARNINGS = [
-  { num: "1", label: "Rent", icon: Wallet, x: -300, y: -230, color: THEME_COLORS.danger, delay: 105 },
-  { num: "2", label: "Beds", icon: BedDouble, x: 300, y: -230, color: THEME_COLORS.amber, delay: 111 },
-  { num: "3", label: "Expenses", icon: IndianRupee, x: -300, y: 230, color: THEME_COLORS.amber, delay: 117 },
-  { num: "4", label: "Staff", icon: Users, x: 300, y: 230, color: THEME_COLORS.danger, delay: 123 },
+  { num: "1", label: "Rent", icon: Wallet, x: -300, y: -230, color: THEME_COLORS.danger, delay: 165 },
+  { num: "2", label: "Beds", icon: BedDouble, x: 300, y: -230, color: THEME_COLORS.amber, delay: 173 },
+  { num: "3", label: "Expenses", icon: IndianRupee, x: -300, y: 230, color: THEME_COLORS.amber, delay: 181 },
+  { num: "4", label: "Staff", icon: Users, x: 300, y: 230, color: THEME_COLORS.danger, delay: 189 },
 ] as const;
 
 export const Scene1Hook: React.FC = () => {
@@ -36,13 +36,13 @@ export const Scene1Hook: React.FC = () => {
   const titleSpring = spring({ frame: frame - 6, fps, config: SPRINGS.SNAPPY });
   const ledgerSpring = spring({ frame: frame - 35, fps, config: SPRINGS.BOUNCY });
 
-  // Red X slash at f 65 + micro screen shake
-  const slashProgress = interpolate(frame, [65, 77], [0, 1], CLAMP);
+  // Red X slash at f 95 ("పాత రిజిస్టర్లలో" ~00:03.2) + micro screen shake
+  const slashProgress = interpolate(frame, [95, 109], [0, 1], CLAMP);
   const slashShake =
-    frame >= 65 && frame < 77 ? Math.sin((frame - 65) * 2.8) * (1 - (frame - 65) / 12) * 14 : 0;
+    frame >= 95 && frame < 109 ? Math.sin((frame - 95) * 2.8) * (1 - (frame - 95) / 14) * 14 : 0;
 
-  // Ledger shrinks slightly at f 105 when 4 warning pills burst radially
-  const ledgerShrink = interpolate(frame, [105, 125], [1, 0.78], CLAMP);
+  // Ledger shrinks slightly at f 165 when 4 warning pills burst radially
+  const ledgerShrink = interpolate(frame, [165, 185], [1, 0.78], CLAMP);
   const ledgerOpacity = interpolate(frame, [35, 45], [0, 1], CLAMP);
 
   return (
@@ -206,8 +206,8 @@ export const Scene1Hook: React.FC = () => {
               ))}
             </div>
 
-            {/* Animated Glowing Red X Slash at f 65 */}
-            {frame >= 65 && (
+            {/* Animated Glowing Red X Slash at f 95 */}
+            {frame >= 95 && (
               <svg
                 width="390"
                 height="490"

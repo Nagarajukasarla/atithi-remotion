@@ -54,7 +54,7 @@ export const Scene7FinalCTA: React.FC = () => {
           glowColor={THEME_COLORS.indigo}
         >
           <Img
-            src={staticFile(ASSETS.images.payments1)}
+            src={staticFile(ASSETS.images.dashboard3)}
             className="w-full h-full object-cover"
           />
         </PhoneMockup3D>
@@ -68,34 +68,22 @@ export const Scene7FinalCTA: React.FC = () => {
           transform: `translateY(${(1 - brandSpring) * 32}px) scale(${0.86 + brandSpring * 0.14})`,
         }}
       >
-        {/* Exact Unchanged Athithi 'A' Logo Mark */}
+        {/* Real Athithi App Logo Mark */}
         <div
-          className="flex items-center justify-center mb-5"
+          className="flex items-center justify-center mb-5 overflow-hidden"
           style={{
             width: 170,
             height: 170,
             borderRadius: 42,
-            background: "linear-gradient(145deg, #6366F1 0%, #4338CA 58%, #1E1B4B 100%)",
             border: "2.5px solid rgba(253, 230, 138, 0.75)",
             boxShadow:
               "0 0 60px rgba(99, 102, 241, 0.65), 0 0 28px rgba(245, 158, 11, 0.3)",
           }}
         >
-          <svg width="110" height="110" viewBox="0 0 200 200" fill="none">
-            <defs>
-              <linearGradient id="athithiGoldACta" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#FEF3C7" />
-                <stop offset="48%" stopColor="#FBBF24" />
-                <stop offset="100%" stopColor="#D97706" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M100 22 L172 174 H136 L100 94 L64 174 H28 L100 22 Z"
-              fill="url(#athithiGoldACta)"
-            />
-            <path d="M72 142 H128 L138 164 H62 L72 142 Z" fill="#FFFFFF" />
-            <circle cx="100" cy="64" r="9" fill="#FFFFFF" />
-          </svg>
+          <Img
+            src={staticFile(ASSETS.images.logo)}
+            className="w-full h-full object-cover"
+          />
         </div>
 
         {/* ATHITHI Wordmark with Diagonal Golden Shimmer Sweep */}
